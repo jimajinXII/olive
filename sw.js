@@ -16,7 +16,9 @@ self.addEventListener('fetch', function (e) {
   if (url.origin === location.origin) {
     // Réseau d'abord (pour recevoir les mises à jour), cache si hors connexion.
     e.respondWith(fetch(req).then(function (res) {
-      var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res;
+      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res; }
+      // Panne du serveur : on sert la dernière version enregistrée.
+      return res.status >= 500 ? caches.match(req).then(function (r) { return r || res; }) : res;
     }).catch(function () { return caches.match(req).then(function (r) { return r || caches.match('./index.html'); }); }));
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     // Polices : cache d'abord.
